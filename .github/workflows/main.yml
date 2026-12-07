@@ -1,0 +1,65 @@
+name: APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v4
+
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Zip dosyasını bul ve aç
+        run: |
+          ZIP=$(ls | grep -i 'vids.*\.zip$' | head -n 1)
+          if [ -z "$ZIP" ]; then echo "HATA: Depoda adında 'vids' geçen bir zip yok"; ls; exit 1; fi
+          echo "Zip: $ZIP"
+          mkdir -p proje
+          unzip -q -o "$ZIP" -d proje
+          CFG=$(find proje -maxdepth 3 -name capacitor.config.json | head -n 1)
+          if [ -z "$CFG" ]; then echo "HATA: Zip içinde capacitor.config.json yok. Redstone-Vids.zip dosyasının son halini yükle."; find proje -maxdepth 3 | head -n 40; exit 1; fi
+          echo "PROJ=$(dirname "$CFG")" >> "$GITHUB_ENV"
+
+      - name: Bağımlılıkları kur
+        working-directory: ${{ env.PROJ }}
+        run: npm install
+
+      - name: Android projesini oluştur
+        working-directory: ${{ env.PROJ }}
+        run: npx cap add android
+
+      - name: Simgeleri kopyala
+        working-directory: ${{ env.PROJ }}
+        run: |
+          if [ -d android-icons/res ]; then cp -r android-icons/res/* android/app/src/main/res/; fi
+
+      - name: Senkronize et
+        working-directory: ${{ env.PROJ }}
+        run: npx cap sync android
+
+      - name: APK derle
+        working-directory: ${{ env.PROJ }}/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --console=plain
+
+      - name: APK yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Redstone-Vids-APK
+          path: ${{ env.PROJ }}/android/app/build/outputs/apk/debug/app-debug.apk
+          
