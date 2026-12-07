@@ -1,4 +1,4 @@
-name: APK
+APK
 on: [push, workflow_dispatch]
 jobs:
   build:
@@ -16,7 +16,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p proje
-          unzip -q -o REDSTONE-VİDS.zip -d proje
+          unzip -q -o redstone-satranc.zip -d proje
           echo "== Zip içeriği =="
           find proje -maxdepth 3 | head -n 40
 
